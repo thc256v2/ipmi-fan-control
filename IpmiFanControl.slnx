@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IpmiFanControl.Api/IpmiFanControl.Api.csproj" />
+    <Project Path="src/IpmiFanControl.Core/IpmiFanControl.Core.csproj" />
+    <Project Path="src/IpmiFanControl.Infrastructure/IpmiFanControl.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IpmiFanControl.Tests/IpmiFanControl.Tests.csproj" />
+  </Folder>
+</Solution>

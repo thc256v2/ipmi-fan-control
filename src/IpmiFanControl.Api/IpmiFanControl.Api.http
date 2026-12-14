@@ -1,0 +1,6 @@
+@IpmiFanControl.Api_HostAddress = http://localhost:5124
+
+GET {{IpmiFanControl.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
