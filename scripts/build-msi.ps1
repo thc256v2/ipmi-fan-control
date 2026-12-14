@@ -24,9 +24,12 @@ dotnet publish (Join-Path $root "src\IpmiFanControl.Api\IpmiFanControl.Api.cspro
     -p:PublishSingleFile=false `
     -o $publishDir
 
-Write-Host "==> Ensuring WiX" -ForegroundColor Cyan
-$wix = Get-Command wix -ErrorAction SilentlyContinue
-if (-not $wix) {
+Write-Host "==> Ensuring WiX 5.x" -ForegroundColor Cyan
+$env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+$wixVer = $null
+try { $wixVer = (& wix --version 2>$null) } catch { }
+if (-not $wixVer -or $wixVer -notmatch '^5\.') {
+    dotnet tool uninstall -g wix 2>$null | Out-Null
     dotnet tool install -g wix --version 5.0.2
     $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
 }
@@ -57,11 +60,7 @@ $wxs = Join-Path $wixDir "Product.wxs"
 </Wix>
 "@ | Set-Content -Path $wxs -Encoding UTF8
 
-$harvest = Join-Path $wixDir "Harvested.wxs"
-& wix build -arch x64 -o (Join-Path $root "artifacts\harvest-check.msi") 2>$null | Out-Null
-
-Write-Host "==> Harvesting publish directory with heat-equivalent (WiX files)" -ForegroundColor Cyan
-# WiX v5: use files harvest via 'wix build' with File elements generated below
+Write-Host "==> Generating file components" -ForegroundColor Cyan
 $filesWxs = Join-Path $wixDir "Files.wxs"
 $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine('<?xml version="1.0" encoding="UTF-8"?>')
@@ -73,13 +72,13 @@ $index = 0
 Get-ChildItem $publishDir -Recurse -File | ForEach-Object {
     $index++
     $full = $_.FullName
-    $rel = $full.Substring($publishDir.Length).TrimStart('\')
+    $relName = $_.Name
+    $short = ("F{0:X4}" -f $index) + [IO.Path]::GetExtension($relName)
+    if ($short.Length -gt 12) { $short = ("F{0:X4}" -f $index) + ".DAT" }
     $id = "cmp$index"
     $guid = [guid]::NewGuid().ToString().ToUpperInvariant()
-    # Flatten into INSTALLFOLDER (self-contained publish already has relative dirs — preserve via Directory structure simply by Source path name)
-    $src = $full
     [void]$sb.AppendLine("      <Component Id=`"$id`" Guid=`"$guid`">")
-    [void]$sb.AppendLine("        <File Id=`"fil$index`" Source=`"$src`" KeyPath=`"yes`" />")
+    [void]$sb.AppendLine("        <File Id=`"fil$index`" Source=`"$full`" Name=`"$relName`" ShortName=`"$short`" KeyPath=`"yes`" />")
     [void]$sb.AppendLine("      </Component>")
 }
 [void]$sb.AppendLine('    </ComponentGroup>')
